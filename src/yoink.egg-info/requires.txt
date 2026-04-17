@@ -1,0 +1,10 @@
+yt-dlp<2026,>=2025.1.0
+typer<0.15,>=0.12
+rich<14,>=13.7
+
+[dev]
+pytest<9,>=8
+pytest-mock>=3.12
+pytest-httpserver>=1.0
+ruff>=0.5
+mypy>=1.10

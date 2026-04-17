@@ -1,0 +1,2 @@
+[console_scripts]
+yoink = yoink.cli:app
