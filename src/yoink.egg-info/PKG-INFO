@@ -1,0 +1,15 @@
+Metadata-Version: 2.4
+Name: yoink
+Version: 0.1.0
+Summary: Resumable YouTube downloader with rate-limit avoidance
+License: MIT
+Requires-Python: >=3.11
+Requires-Dist: yt-dlp<2026,>=2025.1.0
+Requires-Dist: typer<0.15,>=0.12
+Requires-Dist: rich<14,>=13.7
+Provides-Extra: dev
+Requires-Dist: pytest<9,>=8; extra == "dev"
+Requires-Dist: pytest-mock>=3.12; extra == "dev"
+Requires-Dist: pytest-httpserver>=1.0; extra == "dev"
+Requires-Dist: ruff>=0.5; extra == "dev"
+Requires-Dist: mypy>=1.10; extra == "dev"
