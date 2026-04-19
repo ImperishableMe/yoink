@@ -1,0 +1,120 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+env:
+  # Pin the exact FFmpeg archives. SHA256 values MUST be filled in before
+  # tagging a release — the verify steps below fail loudly if they are empty.
+  FFMPEG_MACOS_URL: "https://evermeet.cx/ffmpeg/ffmpeg-7.1.zip"
+  FFMPEG_MACOS_SHA256: ""
+  FFMPEG_LINUX_URL: "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz"
+  FFMPEG_LINUX_SHA256: ""
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]" pyinstaller
+
+      - name: Download and verify Linux FFmpeg
+        run: |
+          if [ -z "$FFMPEG_LINUX_SHA256" ]; then
+            echo "::error::FFMPEG_LINUX_SHA256 is not set. Pin the archive checksum in release.yml before releasing."
+            exit 1
+          fi
+          curl -L "$FFMPEG_LINUX_URL" -o ffmpeg.tar.xz
+          echo "$FFMPEG_LINUX_SHA256  ffmpeg.tar.xz" | sha256sum -c -
+          mkdir -p ffmpeg
+          tar -xJf ffmpeg.tar.xz --strip-components=1 -C ffmpeg --wildcards "*/ffmpeg"
+          chmod +x ffmpeg/ffmpeg
+
+      - name: Bake BUILD_DATE
+        run: |
+          DATE=$(date -u +%Y-%m-%d)
+          sed -i "s/BUILD_DATE: date | None = None/BUILD_DATE: date | None = date(${DATE//-/,})/" src/yoink/__init__.py
+
+      - name: Build binary
+        run: pyinstaller packaging/pyinstaller/yoink.spec
+
+      - name: Rename binary
+        run: mv dist/yoink dist/yoink-${{ github.ref_name }}-linux-x86_64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yoink-linux
+          path: dist/yoink-${{ github.ref_name }}-linux-x86_64
+
+  build-macos-arm:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]" pyinstaller
+
+      - name: Download and verify macOS FFmpeg
+        run: |
+          if [ -z "$FFMPEG_MACOS_SHA256" ]; then
+            echo "::error::FFMPEG_MACOS_SHA256 is not set. Pin the archive checksum in release.yml before releasing."
+            exit 1
+          fi
+          curl -L "$FFMPEG_MACOS_URL" -o ffmpeg.zip
+          echo "$FFMPEG_MACOS_SHA256  ffmpeg.zip" | shasum -a 256 -c -
+          mkdir -p ffmpeg
+          unzip ffmpeg.zip ffmpeg -d ffmpeg/
+          chmod +x ffmpeg/ffmpeg
+
+      - name: Bake BUILD_DATE
+        run: |
+          DATE=$(date -u +%Y-%m-%d)
+          sed -i '' "s/BUILD_DATE: date | None = None/BUILD_DATE: date | None = date(${DATE//-/,})/" src/yoink/__init__.py
+
+      - name: Build binary
+        run: pyinstaller packaging/pyinstaller/yoink.spec
+
+      - name: Rename binary
+        run: mv dist/yoink dist/yoink-${{ github.ref_name }}-macos-arm64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yoink-macos
+          path: dist/yoink-${{ github.ref_name }}-macos-arm64
+
+  publish:
+    needs: [build-linux, build-macos-arm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: yoink-*
+          merge-multiple: true
+          path: dist/
+
+      - name: Generate SHA256SUMS
+        run: |
+          cd dist
+          sha256sum yoink-* > SHA256SUMS
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/yoink-*
+            dist/SHA256SUMS
+          generate_release_notes: true

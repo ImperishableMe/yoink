@@ -1,0 +1,40 @@
+name: Bump yt-dlp
+
+on:
+  schedule:
+    - cron: "0 6 */14 * *"
+  workflow_dispatch:
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Get latest yt-dlp version
+        id: latest
+        run: |
+          VERSION=$(pip index versions yt-dlp 2>/dev/null | grep -oP '(?<=Available versions: )[\d.]+' | head -1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Update pyproject.toml pin
+        run: |
+          VERSION="${{ steps.latest.outputs.version }}"
+          sed -i "s|yt-dlp>=.*,<2026|yt-dlp>=$VERSION,<2026|" pyproject.toml
+
+      - name: Install & run unit tests
+        run: |
+          pip install -e ".[dev]"
+          pytest tests/unit -v
+
+      - name: Open PR
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "chore: bump yt-dlp to ${{ steps.latest.outputs.version }}"
+          title: "chore: bump yt-dlp to ${{ steps.latest.outputs.version }}"
+          body: "Automated bi-weekly yt-dlp version bump. Review for API drift before merging."
+          branch: "chore/bump-ytdlp-${{ steps.latest.outputs.version }}"
