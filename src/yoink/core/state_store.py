@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
-from typing import Iterator
+from typing import Any, cast
 
 from .lock import DirectoryLock
 from .models import FormatKind, SourceRecord, VideoRecord, VideoStatus
@@ -20,7 +21,7 @@ def _dt_loads(s: str | None) -> datetime | None:
     return datetime.strptime(s, _DT_FMT) if s is not None else None
 
 
-def _video_to_dict(r: VideoRecord) -> dict:
+def _video_to_dict(r: VideoRecord) -> dict[str, Any]:
     return {
         "video_id": r.video_id,
         "format_kind": r.format_kind.value,
@@ -37,7 +38,7 @@ def _video_to_dict(r: VideoRecord) -> dict:
     }
 
 
-def _video_from_dict(d: dict) -> VideoRecord:
+def _video_from_dict(d: dict[str, Any]) -> VideoRecord:
     return VideoRecord(
         video_id=d["video_id"],
         format_kind=FormatKind(d["format_kind"]),
@@ -54,7 +55,7 @@ def _video_from_dict(d: dict) -> VideoRecord:
     )
 
 
-def _source_to_dict(s: SourceRecord) -> dict:
+def _source_to_dict(s: SourceRecord) -> dict[str, Any]:
     return {
         "url": s.url,
         "fetched_at": _dt_dumps(s.fetched_at),
@@ -65,7 +66,7 @@ def _source_to_dict(s: SourceRecord) -> dict:
     }
 
 
-def _source_from_dict(d: dict) -> SourceRecord:
+def _source_from_dict(d: dict[str, Any]) -> SourceRecord:
     return SourceRecord(
         url=d["url"],
         fetched_at=_dt_loads(d["fetched_at"]) or datetime.utcnow(),
@@ -97,7 +98,7 @@ class StateStore:
         self._logs_dir = self._state_dir / "logs"
         self._lock: DirectoryLock | None = None
 
-    def __enter__(self) -> "StateStore":
+    def __enter__(self) -> StateStore:
         self._state_dir.mkdir(parents=True, exist_ok=True)
         self._playlist_cache_dir.mkdir(exist_ok=True)
         self._logs_dir.mkdir(exist_ok=True)
@@ -128,10 +129,10 @@ class StateStore:
 
     # ── videos ───────────────────────────────────────────────────────────────
 
-    def _load_state_raw(self) -> dict:
+    def _load_state_raw(self) -> dict[str, dict[str, Any]]:
         if not self._state_path.exists():
             return {}
-        return json.loads(self._state_path.read_text("utf-8"))
+        return cast(dict[str, dict[str, Any]], json.loads(self._state_path.read_text("utf-8")))
 
     def _make_key(self, video_id: str, format_kind: FormatKind, source_url: str) -> str:
         return f"{video_id}|{format_kind.value}|{source_url}"
@@ -171,13 +172,15 @@ class StateStore:
 
     # ── playlist cache ────────────────────────────────────────────────────────
 
-    def cache_playlist(self, url: str, data: dict) -> None:
+    def cache_playlist(self, url: str, data: dict[str, Any]) -> None:
         safe = url.replace("/", "_").replace(":", "_")[:80]
         path = self._playlist_cache_dir / f"{safe}.json"
         entry = {"url": url, "cached_at": _dt_dumps(datetime.utcnow()), "data": data}
         _atomic_write(path, json.dumps(entry, indent=2))
 
-    def load_cached_playlist(self, url: str, max_age_hours: float = 24.0) -> dict | None:
+    def load_cached_playlist(
+        self, url: str, max_age_hours: float = 24.0
+    ) -> dict[str, Any] | None:
         safe = url.replace("/", "_").replace(":", "_")[:80]
         path = self._playlist_cache_dir / f"{safe}.json"
         if not path.exists():
@@ -189,7 +192,8 @@ class StateStore:
         age_hours = (datetime.utcnow() - cached_at).total_seconds() / 3600
         if age_hours > max_age_hours:
             return None
-        return entry.get("data")
+        data = entry.get("data")
+        return cast(dict[str, Any], data) if data is not None else None
 
     # ── logs ─────────────────────────────────────────────────────────────────
 

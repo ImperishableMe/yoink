@@ -75,7 +75,6 @@ def _append_video(
 ) -> None:
     video_id = info.get("id")
     title = info.get("title") or info.get("fulltitle") or video_id or "Unknown"
-    url = info.get("webpage_url") or info.get("url") or source_url
     if not video_id:
         return
     out.append(

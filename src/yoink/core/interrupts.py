@@ -2,6 +2,11 @@ from __future__ import annotations
 
 import signal
 import time
+from collections.abc import Callable
+from types import FrameType
+from typing import Any
+
+_Handler = Callable[[int, FrameType | None], Any] | int | signal.Handlers | None
 
 
 class InterruptFlag:
@@ -12,7 +17,7 @@ class InterruptFlag:
     def __init__(self) -> None:
         self.requested = False
         self._first_hit: float | None = None
-        self._original: signal.Handlers = signal.SIG_DFL
+        self._original: _Handler = signal.SIG_DFL
         self._installed = False
 
     def install(self) -> None:
@@ -24,7 +29,7 @@ class InterruptFlag:
             signal.signal(signal.SIGINT, self._original)
             self._installed = False
 
-    def _handler(self, signum: int, frame: object) -> None:
+    def _handler(self, signum: int, frame: FrameType | None) -> None:
         now = time.monotonic()
         if self._first_hit is None:
             self._first_hit = now

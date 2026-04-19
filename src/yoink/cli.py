@@ -87,9 +87,9 @@ def download(
     verbose: Annotated[bool, typer.Option("--verbose", "-v")] = False,
 ) -> None:
     """Download videos, playlists, or channels."""
+    from . import BUILD_DATE
     from .commands.download import run_download
     from .core.staleness import check_staleness
-    from . import BUILD_DATE
 
     warning = check_staleness(BUILD_DATE)
     if warning:
@@ -134,7 +134,10 @@ def resume(
 @app.command(name="list")
 def list_cmd(
     outdir: Annotated[Path, typer.Option("--outdir", "-o")] = Path("."),
-    status: Annotated[str | None, typer.Option("--status", "-s", help="Filter: pending|done|failed|unavailable")] = None,
+    status: Annotated[
+        str | None,
+        typer.Option("--status", "-s", help="Filter: pending|done|failed|unavailable"),
+    ] = None,
 ) -> None:
     """List tracked videos in OUTDIR."""
     from .commands.list_ import run_list

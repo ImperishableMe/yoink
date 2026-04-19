@@ -5,11 +5,17 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from ..ytdlp_adapter import DownloadOutcome, PermanentError, TransientError, UnavailableVideo, YtdlpAdapter
-from .format_spec import build_ytdl_opts
+from ..ytdlp_adapter import (
+    DownloadOutcome,
+    PermanentError,
+    TransientError,
+    UnavailableVideo,
+    YtdlpAdapter,
+)
 from .filename import build_outtmpl
+from .format_spec import build_ytdl_opts
 from .interrupts import InterruptFlag
-from .models import FormatKind, FormatSpec, RateLimit, RunResult, VideoRecord, VideoStatus
+from .models import FormatSpec, RateLimit, RunResult, VideoRecord, VideoStatus
 from .state_store import StateStore
 
 
@@ -87,24 +93,17 @@ class DownloadRunner:
 
         try:
             outcome: DownloadOutcome = self._adapter.download_one(rec.source_url, ytdl_opts)
-            if outcome.success:
-                rec.status = VideoStatus.DONE
-                if outcome.output_path:
-                    try:
-                        rel = outcome.output_path.relative_to(self._outdir)
-                        rec.output_path_rel = str(rel)
-                    except ValueError:
-                        rec.output_path_rel = str(outcome.output_path)
-                rec.filesize = outcome.filesize
-                result.done += 1
-                if self._ui:
-                    getattr(self._ui, "finish_video", lambda s: None)(VideoStatus.DONE)
-            else:
-                rec.status = VideoStatus.FAILED
-                rec.last_error = outcome.error
-                result.failed += 1
-                if self._ui:
-                    getattr(self._ui, "finish_video", lambda s: None)(VideoStatus.FAILED)
+            rec.status = VideoStatus.DONE
+            if outcome.output_path:
+                try:
+                    rel = outcome.output_path.relative_to(self._outdir)
+                    rec.output_path_rel = str(rel)
+                except ValueError:
+                    rec.output_path_rel = str(outcome.output_path)
+            rec.filesize = outcome.filesize
+            result.done += 1
+            if self._ui:
+                getattr(self._ui, "finish_video", lambda s: None)(VideoStatus.DONE)
 
         except UnavailableVideo as e:
             rec.status = VideoStatus.UNAVAILABLE

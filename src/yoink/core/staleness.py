@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-
 WARN_AFTER_DAYS = 30
 
 

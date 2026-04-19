@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from .models import FormatKind, FormatSpec, RateLimit
 
@@ -10,7 +11,7 @@ def build_ytdl_opts(
     rate: RateLimit,
     outtmpl: str,
     ffmpeg_location: str | None,
-    progress_hooks: list[Callable] | None = None,
+    progress_hooks: list[Callable[[dict[str, Any]], None]] | None = None,
     logger: Any = None,
 ) -> dict[str, Any]:
     opts: dict[str, Any] = {
@@ -47,7 +48,7 @@ def build_ytdl_opts(
         opts["format"] = fmt_str
         opts["merge_output_format"] = fmt.video_container
 
-        post: list[dict] = []
+        post: list[dict[str, Any]] = []
         if fmt.embed_metadata:
             post.append({"key": "FFmpegMetadata", "add_metadata": True})
         if fmt.embed_thumbnail:

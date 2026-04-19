@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 
 
-class VideoStatus(str, Enum):
+class VideoStatus(StrEnum):
     PENDING = "pending"
     DOWNLOADING = "downloading"
     DONE = "done"
@@ -13,7 +13,7 @@ class VideoStatus(str, Enum):
     UNAVAILABLE = "unavailable"
 
 
-class FormatKind(str, Enum):
+class FormatKind(StrEnum):
     AUDIO = "audio"
     VIDEO = "video"
 

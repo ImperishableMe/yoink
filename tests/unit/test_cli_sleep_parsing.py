@@ -1,6 +1,7 @@
 import pytest
-from yoink.cli import _parse_sleep, _parse_rate
 import typer
+
+from yoink.cli import _parse_rate, _parse_sleep
 
 
 def test_parse_sleep_range():

@@ -1,5 +1,6 @@
 from datetime import date, timedelta
-from yoink.core.staleness import check_staleness, WARN_AFTER_DAYS
+
+from yoink.core.staleness import WARN_AFTER_DAYS, check_staleness
 
 
 def test_no_build_date_no_warning():

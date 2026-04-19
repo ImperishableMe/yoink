@@ -1,10 +1,11 @@
-import pytest
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
+import pytest
+
+from yoink.core.lock import AlreadyLocked
 from yoink.core.models import FormatKind, SourceRecord, VideoRecord, VideoStatus
 from yoink.core.state_store import StateStore
-from yoink.core.lock import AlreadyLocked
 
 
 def make_video(video_id: str = "v1", source_url: str = "https://yt.be/v1") -> VideoRecord:
@@ -89,7 +90,13 @@ def test_source_merge_adds_new(tmp_path: Path) -> None:
 
 def test_source_merge_overwrites_same_url(tmp_path: Path) -> None:
     src1 = make_source("https://yt.be/pl1")
-    src2 = SourceRecord(url="https://yt.be/pl1", fetched_at=datetime.utcnow(), kind="playlist", title="Updated", video_ids=["a", "b"])
+    src2 = SourceRecord(
+        url="https://yt.be/pl1",
+        fetched_at=datetime.utcnow(),
+        kind="playlist",
+        title="Updated",
+        video_ids=["a", "b"],
+    )
     with StateStore(tmp_path) as store:
         store.add_source(src1)
         store.add_source(src2)

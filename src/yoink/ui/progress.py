@@ -48,7 +48,7 @@ class ProgressUI:
         except ImportError:
             self._tty = False
 
-    def __enter__(self) -> "ProgressUI":
+    def __enter__(self) -> ProgressUI:
         if self._tty and self._progress:
             self._progress.__enter__()
         return self

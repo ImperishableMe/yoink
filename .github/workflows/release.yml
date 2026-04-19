@@ -6,10 +6,12 @@ on:
       - "v*"
 
 env:
+  # Pin the exact FFmpeg archives. SHA256 values MUST be filled in before
+  # tagging a release — the verify steps below fail loudly if they are empty.
   FFMPEG_MACOS_URL: "https://evermeet.cx/ffmpeg/ffmpeg-7.1.zip"
-  FFMPEG_MACOS_SHA256: ""  # fill in after pinning
+  FFMPEG_MACOS_SHA256: ""
   FFMPEG_LINUX_URL: "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz"
-  FFMPEG_LINUX_SHA256: ""  # fill in after pinning
+  FFMPEG_LINUX_SHA256: ""
 
 jobs:
   build-linux:
@@ -24,18 +26,22 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[dev]" pyinstaller
 
-      - name: Download Linux FFmpeg
+      - name: Download and verify Linux FFmpeg
         run: |
+          if [ -z "$FFMPEG_LINUX_SHA256" ]; then
+            echo "::error::FFMPEG_LINUX_SHA256 is not set. Pin the archive checksum in release.yml before releasing."
+            exit 1
+          fi
           curl -L "$FFMPEG_LINUX_URL" -o ffmpeg.tar.xz
-          # sha256sum verification would go here
+          echo "$FFMPEG_LINUX_SHA256  ffmpeg.tar.xz" | sha256sum -c -
           mkdir -p ffmpeg
-          tar -xJf ffmpeg.tar.xz --strip-components=1 -C ffmpeg "*/ffmpeg"
+          tar -xJf ffmpeg.tar.xz --strip-components=1 -C ffmpeg --wildcards "*/ffmpeg"
           chmod +x ffmpeg/ffmpeg
 
       - name: Bake BUILD_DATE
         run: |
           DATE=$(date -u +%Y-%m-%d)
-          sed -i "s/BUILD_DATE: date | None = None/BUILD_DATE: date | None = date($DATE.replace('-', ','))/" src/yoink/__init__.py
+          sed -i "s/BUILD_DATE: date | None = None/BUILD_DATE: date | None = date(${DATE//-/,})/" src/yoink/__init__.py
 
       - name: Build binary
         run: pyinstaller packaging/pyinstaller/yoink.spec
@@ -60,10 +66,14 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[dev]" pyinstaller
 
-      - name: Download macOS FFmpeg
+      - name: Download and verify macOS FFmpeg
         run: |
+          if [ -z "$FFMPEG_MACOS_SHA256" ]; then
+            echo "::error::FFMPEG_MACOS_SHA256 is not set. Pin the archive checksum in release.yml before releasing."
+            exit 1
+          fi
           curl -L "$FFMPEG_MACOS_URL" -o ffmpeg.zip
-          # shasum -a 256 verification would go here
+          echo "$FFMPEG_MACOS_SHA256  ffmpeg.zip" | shasum -a 256 -c -
           mkdir -p ffmpeg
           unzip ffmpeg.zip ffmpeg -d ffmpeg/
           chmod +x ffmpeg/ffmpeg

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..core.models import FormatKind, FormatSpec, RateLimit, VideoStatus
+from ..core.models import FormatSpec, RateLimit
 from ..core.runner import DownloadRunner
 from ..core.state_store import StateStore
 from ..platform_utils.ffmpeg import bundled_ffmpeg_path

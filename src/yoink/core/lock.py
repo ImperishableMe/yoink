@@ -18,7 +18,7 @@ class DirectoryLock:
         self._path = lock_path
         self._fd: int | None = None
 
-    def __enter__(self) -> "DirectoryLock":
+    def __enter__(self) -> DirectoryLock:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._fd = os.open(str(self._path), os.O_WRONLY | os.O_CREAT, 0o600)
         try:
